@@ -18,21 +18,25 @@ function randomFloat(min: number, max: number) {
 }
 
 const BUILDINGS: Building[] = [
-  { id: 'b1', name: 'Hostel A' },
-  { id: 'b2', name: 'Hostel B' },
-  { id: 'b3', name: 'Academic Block' },
-  { id: 'b4', name: 'Library' },
-  { id: 'b5', name: 'Research Lab' },
-  { id: 'b6', name: 'Admin Block' },
+  { id: 'b1', name: 'Tendulkar' },
+  { id: 'b2', name: 'Mithali' },
+  { id: 'b3', name: 'Virat' },
+  { id: 'b4', name: 'Gavaskar' },
+  { id: 'b5', name: 'F block' },
+  { id: 'b6', name: 'Main Building' },
+  { id: 'b7', name: 'Mess' },
+  { id: 'b8', name: 'Q Cafe' },
 ];
 
 const buildingBaseConfig = {
-  'Hostel A': { baseElec: 15, baseWater: 300, occupancyType: 'residential' },
-  'Hostel B': { baseElec: 18, baseWater: 350, occupancyType: 'residential' },
-  'Academic Block': { baseElec: 50, baseWater: 200, occupancyType: 'academic' },
-  'Library': { baseElec: 30, baseWater: 100, occupancyType: 'academic' },
-  'Research Lab': { baseElec: 70, baseWater: 150, occupancyType: 'lab' },
-  'Admin Block': { baseElec: 25, baseWater: 80, occupancyType: 'academic' },
+  'Tendulkar': { baseElec: 20, baseWater: 400, occupancyType: 'residential' },
+  'Mithali': { baseElec: 22, baseWater: 420, occupancyType: 'residential' },
+  'Virat': { baseElec: 18, baseWater: 380, occupancyType: 'residential' },
+  'Gavaskar': { baseElec: 19, baseWater: 390, occupancyType: 'residential' },
+  'F block': { baseElec: 40, baseWater: 250, occupancyType: 'academic' },
+  'Main Building': { baseElec: 60, baseWater: 300, occupancyType: 'academic' },
+  'Mess': { baseElec: 80, baseWater: 1000, occupancyType: 'commercial' },
+  'Q Cafe': { baseElec: 45, baseWater: 500, occupancyType: 'commercial' },
 };
 
 let allUsageData: UsageData[] = [];
@@ -72,8 +76,17 @@ function generateData() {
         } else if (config.occupancyType === 'academic') {
           occupancy = (hour > 8 && hour < 18) ? randomInt(60, 90) : randomInt(5, 20);
           if (isWeekend) occupancy = randomInt(5, 15);
-        } else { // lab
-          occupancy = randomInt(40, 70); // Labs have more consistent usage
+        } else { // commercial (Mess, Q Cafe)
+          if (hour > 7 && hour < 22) {
+            // Peak hours for food places
+             if ((hour >= 8 && hour <= 10) || (hour >= 12 && hour <= 14) || (hour >= 19 && hour <= 21)) {
+                 occupancy = randomInt(70, 100);
+             } else {
+                 occupancy = randomInt(30, 60);
+             }
+          } else {
+            occupancy = randomInt(5, 15); // Cleaning/prep
+          }
         }
 
         const elecTempFactor = Math.max(0, temperature_c - 18) * 0.5;
