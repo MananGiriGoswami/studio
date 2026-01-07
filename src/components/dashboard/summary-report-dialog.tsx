@@ -10,41 +10,47 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, FileText, Loader2 } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { addDays, format, subYears } from 'date-fns';
-import type { DateRange } from 'react-day-picker';
+import { FileText, Loader2 } from 'lucide-react';
 import { getBuildingSummary } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { addDays, subDays } from 'date-fns';
 
 interface SummaryReportDialogProps {
   buildingName: string;
 }
 
+const dateOptions = [
+    { label: 'Last 7 Days', value: '7d' },
+    { label: 'Last 30 Days', value: '30d' },
+    { label: 'Last 90 Days', value: '90d' },
+    { label: 'Last 6 Months', value: '180d' },
+    { label: 'Last Year', value: '365d' },
+];
+
 export default function SummaryReportDialog({ buildingName }: SummaryReportDialogProps) {
-  const [date, setDate] = useState<DateRange | undefined>({
-    from: addDays(new Date(), -30),
-    to: new Date(),
-  });
+  const [period, setPeriod] = useState<string>('30d');
   const [summary, setSummary] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
 
   const handleGenerateSummary = () => {
-    if (!date?.from || !date?.to) {
-        toast({ title: 'Please select a date range.', variant: 'destructive' });
+    if (!period) {
+        toast({ title: 'Please select a period.', variant: 'destructive' });
         return;
     }
     startTransition(async () => {
+        const days = parseInt(period.replace('d', ''));
+        const toDate = new Date();
+        const fromDate = subDays(toDate, days);
+
         try {
             const result = await getBuildingSummary({
                 buildingName,
-                from: date.from!.toISOString(),
-                to: date.to!.toISOString(),
+                from: fromDate.toISOString(),
+                to: toDate.toISOString(),
             });
             setSummary(result.summary);
         } catch (error) {
@@ -64,9 +70,6 @@ export default function SummaryReportDialog({ buildingName }: SummaryReportDialo
     }
   }
 
-  const today = new Date();
-  const oneYearAgo = subYears(today, 1);
-
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
@@ -84,45 +87,16 @@ export default function SummaryReportDialog({ buildingName }: SummaryReportDialo
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  id="date"
-                  variant={"outline"}
-                  className={cn(
-                    "w-[300px] justify-start text-left font-normal",
-                    !date && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {date?.from ? (
-                    date.to ? (
-                      <>
-                        {format(date.from, "LLL dd, y")} -{" "}
-                        {format(date.to, "LLL dd, y")}
-                      </>
-                    ) : (
-                      format(date.from, "LLL dd, y")
-                    )
-                  ) : (
-                    <span>Pick a date range</span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  initialFocus
-                  mode="range"
-                  defaultMonth={date?.from}
-                  selected={date}
-                  onSelect={setDate}
-                  numberOfMonths={2}
-                  fromDate={oneYearAgo}
-                  toDate={today}
-                  disabled={{ after: today }}
-                />
-              </PopoverContent>
-            </Popover>
+            <Select value={period} onValueChange={setPeriod}>
+                <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder="Select period" />
+                </SelectTrigger>
+                <SelectContent>
+                    {dateOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
             <Button onClick={handleGenerateSummary} disabled={isPending} className="col-start-4">
               {isPending ? <Loader2 className="animate-spin" /> : 'Generate'}
             </Button>
@@ -130,7 +104,7 @@ export default function SummaryReportDialog({ buildingName }: SummaryReportDialo
           {summary && (
             <ScrollArea className="h-72 mt-4 rounded-md border p-4">
               <h3 className="font-semibold mb-2">AI Summary Report</h3>
-              <p className="text-sm whitespace-pre-wrap">{summary}</p>
+              <div className="text-sm whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: summary.replace(/•/g, '<br/>•') }} />
             </ScrollArea>
           )}
            {!summary && isPending && (

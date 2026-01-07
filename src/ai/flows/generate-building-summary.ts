@@ -21,7 +21,7 @@ const GenerateBuildingSummaryInputSchema = z.object({
 export type GenerateBuildingSummaryInput = z.infer<typeof GenerateBuildingSummaryInputSchema>;
 
 const GenerateBuildingSummaryOutputSchema = z.object({
-  summary: z.string().describe('A detailed summary of the energy and water consumption for the specified building and time period, including insights and recommendations.'),
+  summary: z.string().describe('A detailed summary of the energy and water consumption for the specified building and time period, including insights and recommendations, formatted as a list of bullet points.'),
 });
 
 export type GenerateBuildingSummaryOutput = z.infer<typeof GenerateBuildingSummaryOutputSchema>;
@@ -29,10 +29,10 @@ export type GenerateBuildingSummaryOutput = z.infer<typeof GenerateBuildingSumma
 export async function generateBuildingSummary(input: GenerateBuildingSummaryInput): Promise<GenerateBuildingSummaryOutput> {
   const result = await generateBuildingSummaryFlow(input);
   // The flow returns the raw output, we need to wrap it in the expected object structure.
-  if (typeof result === 'string') {
-    return { summary: result };
+  if (result.summary) {
+    return result;
   }
-  return result;
+  return { summary: '' };
 }
 
 const generateBuildingSummaryPrompt = ai.definePrompt({
@@ -51,7 +51,7 @@ const generateBuildingSummaryPrompt = ai.definePrompt({
   - Peak consumption times and potential causes.
   - Recommendations for reducing energy and water consumption, including cost-saving measures and CO2 reduction strategies.
 
-  Provide the summary in a clear and concise manner, highlighting key insights and actionable recommendations.
+  Provide the summary in a clear and concise manner, with each key insight and recommendation as a separate bullet point (using •).
   `,
 });
 
@@ -61,7 +61,7 @@ const generateBuildingSummaryFlow = ai.defineFlow(
     inputSchema: GenerateBuildingSummaryInputSchema,
     outputSchema: GenerateBuildingSummaryOutputSchema,
   },
-  async input => {
+  async (input) => {
     const {output} = await generateBuildingSummaryPrompt(input);
     return output!;
   }
