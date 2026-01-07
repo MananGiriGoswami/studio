@@ -44,12 +44,7 @@ Temperature: {{{temperatureC}}} C
 Occupancy: {{{occupancy}}}
 Season: {{{season}}}
 
-Respond with JSON in the following format:
-{
-  "tips": ["Tip 1", "Tip 2", ...],
-  "co2ReductionEstimate": number,
-  "costSavingsEstimate": number
-}`,
+Respond with JSON.`,
 });
 
 const suggestEnergySavingTipsFlow = ai.defineFlow(
