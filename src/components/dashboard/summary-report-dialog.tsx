@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar as CalendarIcon, FileText, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { addDays, format } from 'date-fns';
+import { addDays, format, subYears } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 import { getBuildingSummary } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -32,6 +32,7 @@ export default function SummaryReportDialog({ buildingName }: SummaryReportDialo
   const [summary, setSummary] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const [isOpen, setIsOpen] = useState(false);
 
   const handleGenerateSummary = () => {
     if (!date?.from || !date?.to) {
@@ -56,8 +57,18 @@ export default function SummaryReportDialog({ buildingName }: SummaryReportDialo
     });
   };
 
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      setSummary(null);
+    }
+  }
+
+  const today = new Date();
+  const oneYearAgo = subYears(today, 1);
+
   return (
-    <Dialog onOpenChange={() => setSummary(null)}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button>
           <FileText className="mr-2 h-4 w-4" />
@@ -106,6 +117,9 @@ export default function SummaryReportDialog({ buildingName }: SummaryReportDialo
                   selected={date}
                   onSelect={setDate}
                   numberOfMonths={2}
+                  fromDate={oneYearAgo}
+                  toDate={today}
+                  disabled={{ after: today }}
                 />
               </PopoverContent>
             </Popover>
