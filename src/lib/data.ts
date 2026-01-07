@@ -1,4 +1,5 @@
 import type { UsageData, Building, ComparisonData, Season } from './types';
+import Papa from 'papaparse';
 
 const SEED = 42;
 let seed = SEED;
@@ -127,7 +128,65 @@ export const getUsageData = (buildingName: string, from?: string, to?: string): 
   if (to) {
     filteredData = filteredData.filter(d => new Date(d.timestamp) <= new Date(to));
   }
-  return filteredData;
+  return filteredData.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+};
+
+export const addUsageDataFromCSV = (csvData: string): Promise<{ success: boolean; message: string; newDataCount: number }> => {
+  return new Promise((resolve, reject) => {
+    Papa.parse(csvData, {
+      header: true,
+      skipEmptyLines: true,
+      dynamicTyping: true,
+      complete: (results) => {
+        if (results.errors.length > 0) {
+          console.error("CSV Parsing Errors:", results.errors);
+          reject({ success: false, message: `Error parsing CSV: ${results.errors[0].message}`, newDataCount: 0 });
+          return;
+        }
+
+        const requiredColumns = ['building_name', 'timestamp', 'electricity_kwh', 'water_liters', 'temperature_c', 'occupancy'];
+        const actualColumns = results.meta.fields || [];
+        const missingColumns = requiredColumns.filter(col => !actualColumns.includes(col));
+        
+        if (missingColumns.length > 0) {
+            reject({ success: false, message: `CSV is missing required columns: ${missingColumns.join(', ')}`, newDataCount: 0 });
+            return;
+        }
+        
+        const newEntries: UsageData[] = [];
+        for (const row of results.data as any[]) {
+          const month = new Date(row.timestamp).getMonth();
+          const season: Season = (month >= 2 && month <= 4) ? 'Spring' :
+                                 (month >= 5 && month <= 7) ? 'Summer' :
+                                 (month >= 8 && month <= 10) ? 'Autumn' : 'Winter';
+
+          const newEntry: UsageData = {
+              building_name: row.building_name,
+              timestamp: new Date(row.timestamp).toISOString(),
+              electricity_kwh: Number(row.electricity_kwh),
+              water_liters: Number(row.water_liters),
+              temperature_c: Number(row.temperature_c),
+              occupancy: Number(row.occupancy),
+              season: season
+          };
+          
+          if (!BUILDINGS.find(b => b.name === newEntry.building_name)) {
+            console.warn(`Skipping row with unknown building: ${newEntry.building_name}`);
+            continue;
+          }
+
+          newEntries.push(newEntry);
+        }
+        
+        allUsageData = [...allUsageData, ...newEntries];
+        resolve({ success: true, message: `Successfully added ${newEntries.length} new data records.`, newDataCount: newEntries.length });
+      },
+      error: (error: any) => {
+        console.error("CSV Parsing Failed:", error);
+        reject({ success: false, message: `An unexpected error occurred during CSV parsing.`, newDataCount: 0 });
+      }
+    });
+  });
 };
 
 export const getAggregatedUsage = (): ComparisonData[] => {
@@ -145,5 +204,6 @@ export const getAggregatedUsage = (): ComparisonData[] => {
 
 export const getLatestReading = (buildingName: string): UsageData | undefined => {
     const buildingData = allUsageData.filter(d => d.building_name === buildingName);
-    return buildingData[buildingData.length - 1];
+    if(buildingData.length === 0) return undefined;
+    return buildingData.sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
 }

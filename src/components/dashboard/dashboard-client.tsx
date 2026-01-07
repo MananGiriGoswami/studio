@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, Suspense } from 'react';
+import { useState, useEffect, useMemo, Suspense, useTransition } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { getUsageData, getAggregatedUsage, getLatestReading } from '@/lib/data';
 import type { Building, UsageData, ComparisonData } from '@/lib/types';
@@ -11,6 +11,7 @@ import WhatIfSimulator from './what-if-simulator';
 import RecommendationPanel from './recommendation-panel';
 import { Skeleton } from '@/components/ui/skeleton';
 import SummaryReportDialog from './summary-report-dialog';
+import CsvUploadPanel from './csv-upload-panel';
 
 interface DashboardClientProps {
   buildings: Building[];
@@ -31,16 +32,24 @@ function DashboardCore({
   const [usageData, setUsageData] = useState(initialUsageData);
   const [comparisonData, setComparisonData] = useState(initialComparisonData);
   const [currentBuilding, setCurrentBuilding] = useState(initialBuildingName);
+  const [isPending, startTransition] = useTransition();
+
+  const refreshData = () => {
+    startTransition(() => {
+      setUsageData(getUsageData(buildingName));
+      setComparisonData(getAggregatedUsage());
+      setCurrentBuilding(buildingName);
+    });
+  };
 
   useEffect(() => {
-    if (buildingName && buildingName !== currentBuilding) {
-      setUsageData(getUsageData(buildingName));
-      // No need to refetch comparison data as it's for all buildings
-      setCurrentBuilding(buildingName);
+    if (buildingName) {
+      refreshData();
     }
-  }, [buildingName, currentBuilding]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildingName]);
 
-  const latestReading = useMemo(() => getLatestReading(currentBuilding), [currentBuilding]);
+  const latestReading = useMemo(() => getLatestReading(currentBuilding), [currentBuilding, usageData]);
 
   return (
     <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
@@ -59,6 +68,8 @@ function DashboardCore({
       </div>
 
       <StatsCards latestReading={latestReading} />
+      
+      <CsvUploadPanel onUploadSuccess={refreshData} />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
@@ -97,6 +108,7 @@ function DashboardSkeleton() {
         <Skeleton className="h-28" />
         <Skeleton className="h-28" />
       </div>
+      <Skeleton className="h-48" />
       <div className="grid gap-6 lg:grid-cols-5">
         <Skeleton className="h-96 lg:col-span-3" />
         <Skeleton className="h-96 lg:col-span-2" />
