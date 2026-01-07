@@ -93,7 +93,6 @@ function generateData() {
         const elecTempFactor = Math.max(0, temperature_c - 18) * 0.5;
         const electricity_kwh = parseFloat((config.baseElec + (occupancy * 0.1) + elecTempFactor + randomFloat(0, 5)).toFixed(2));
 
-        const waterOccupancyFactor = occupancy * 2;
         let water_liters = parseFloat((config.baseWater + waterOccupancyFactor + randomFloat(0, 50)).toFixed(2));
         if (isWeekend && config.occupancyType === 'residential') {
           water_liters *= 1.2;

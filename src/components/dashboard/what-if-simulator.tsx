@@ -84,7 +84,7 @@ export default function WhatIfSimulator({ latestReading }: WhatIfSimulatorProps)
           </div>
           <Slider id="occupancy" value={[occupancy]} onValueChange={([v]) => setOccupancy(v)} max={100} step={1} />
         </div>
-        <Button onClick={handleSimulate} disabled={isPending} className="w-full">
+        <Button onClick={handleSimulate} disabled={isPending} className="w-full" suppressHydrationWarning>
           {isPending ? <Loader2 className="animate-spin" /> : 'Simulate & Get Tips'}
         </Button>
         {simulationResult && (

@@ -15,7 +15,7 @@ import { getBuildingSummary } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '../ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { addDays, subDays } from 'date-fns';
+import { subDays } from 'date-fns';
 
 interface SummaryReportDialogProps {
   buildingName: string;
@@ -73,7 +73,7 @@ export default function SummaryReportDialog({ buildingName }: SummaryReportDialo
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button>
+        <Button suppressHydrationWarning>
           <FileText className="mr-2 h-4 w-4" />
           Generate Report
         </Button>
@@ -88,7 +88,7 @@ export default function SummaryReportDialog({ buildingName }: SummaryReportDialo
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
             <Select value={period} onValueChange={setPeriod}>
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger className="w-[200px]" suppressHydrationWarning>
                     <SelectValue placeholder="Select period" />
                 </SelectTrigger>
                 <SelectContent>

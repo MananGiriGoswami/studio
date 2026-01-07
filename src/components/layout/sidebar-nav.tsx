@@ -47,6 +47,7 @@ export default function SidebarNav({ buildings, defaultBuilding }: SidebarNavPro
             <SelectTrigger
               className="w-full"
               aria-label="Select building"
+              suppressHydrationWarning
             >
               <SelectValue placeholder="Select a building" />
             </SelectTrigger>

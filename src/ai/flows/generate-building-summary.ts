@@ -28,11 +28,7 @@ export type GenerateBuildingSummaryOutput = z.infer<typeof GenerateBuildingSumma
 
 export async function generateBuildingSummary(input: GenerateBuildingSummaryInput): Promise<GenerateBuildingSummaryOutput> {
   const result = await generateBuildingSummaryFlow(input);
-  // The flow returns the raw output, we need to wrap it in the expected object structure.
-  if (result.summary) {
-    return result;
-  }
-  return { summary: '' };
+  return result;
 }
 
 const generateBuildingSummaryPrompt = ai.definePrompt({
